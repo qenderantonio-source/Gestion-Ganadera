@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión Ganadera - Registro Completo</title>
+    <style>
+        :root { 
+            --bufalo-color: #5d4037; 
+            --bovino-color: #ef6c00; 
+            --primary: #2e7d32; 
+            --danger: #d32f2f; 
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; margin: 0; padding: 20px; }
+        .container { max-width: 1450px; margin: auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .header-box { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--primary); margin-bottom: 20px; }
+        .btn-clear-all { background: #666; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+        .main-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 15px; background: #eee; padding: 10px; border-radius: 8px; }
+        .tab-btn { padding: 10px 18px; border: none; cursor: pointer; font-weight: bold; border-radius: 5px; background: white; color: #555; transition: 0.3s; flex: 1; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .species-nav { display: flex; gap: 10px; margin: 15px 0; }
+        .sp-btn { flex: 1; padding: 10px; border: none; cursor: pointer; font-weight: bold; color: white; border-radius: 4px; opacity: 0.6; transition: 0.2s; }
+        .sp-btn.buf { background: var(--bufalo-color); }
+        .sp-btn.bov { background: var(--bovino-color); }
+        .sp-btn.active { opacity: 1; outline: 2px solid #333; transform: scale(1.02); }
+        .section-content { display: none; }
+        .section-content.active { display: block; }
+        .species-content { display: none; }
+        .species-content.active { display: block; }
+        .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; background: #fafafa; padding: 15px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 15px; }
+        .field { display: flex; flex-direction: column; }
+        label { font-size: 0.65rem; font-weight: bold; color: #666; margin-bottom: 4px; text-transform: uppercase; }
+        input, select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.8rem; }
+        .finance-section { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px; border-top: 1px dashed #ccc; padding-top: 15px; }
+        .pay-card { padding: 10px; border-radius: 6px; border: 1px solid #ccc; }
+        .bank-card { background: #e3f2fd; border-color: #2196f3; }
+        .cash-card { background: #f1f8e9; border-color: #8bc34a; }
+        .card-title { font-size: 0.75rem; font-weight: bold; margin-bottom: 8px; display: block; color: #333; }
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+        .btn-save { grid-column: 1 / -1; padding: 12px; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 10px; font-size: 0.9rem; }
+        .buf .btn-save { background: var(--bufalo-color); }
+        .bov .btn-save { background: var(--bovino-color); }
+        .table-wrapper { overflow-x: auto; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+        th { background: #444; color: white; padding: 10px; font-size: 0.7rem; text-align: left; }
+        td { padding: 8px; border-bottom: 1px solid #eee; font-size: 0.75rem; vertical-align: top; }
+        .btn-del { background: var(--danger); color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; }
+        .tag { font-weight: bold; color: #1565c0; }
+        .ref-tag { color: #555; font-style: italic; font-size: 0.65rem; display: block; }
+        .pay-detail { font-size: 0.7rem; color: #2c3e50; line-height: 1.4; }
+        
+        /* Estilo para el resumen financiero */
+        .resumen-financiero { margin-top: 20px; padding: 15px; background: #fff; border: 2px solid var(--primary); border-radius: 8px; display: flex; gap: 20px; justify-content: space-around; }
+        .resumen-item { text-align: center; }
+        .resumen-val { display: block; font-size: 1.2rem; font-weight: bold; color: #2e7d32; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header-box">
+        <h1>📊 Control Ganadero</h1>
+        <button class="btn-clear-all" onclick="limpiarTodo()">LIMPIAR TODO</button>
+    </div>
+    
+    <div class="main-tabs">
+        <button class="tab-btn active" onclick="showMainTab('nacimientos')">NACIMIENTOS</button>
+        <button class="tab-btn" onclick="showMainTab('estado')">ESTADO REBAÑO</button>
+        <button class="tab-btn" onclick="showMainTab('leche')">VENTA LECHE</button>
+        <button class="tab-btn" onclick="showMainTab('animales')">VENTA ANIMALES</button>
+    </div>
+
+    <div id="nacimientos" class="section-content active">
+        <div class="species-nav">
+            <button class="sp-btn buf active" onclick="showSubTab('nac-buf', this)">BÚFALOS</button>
+            <button class="sp-btn bov" onclick="showSubTab('nac-bov', this)">BOVINOS</button>
+        </div>
+        <div id="nac-buf" class="species-content active">
+            <form class="grid-form buf" onsubmit="handleForm(event, 'tbodyNacBuf', 'simple')">
+                <div class="field"><label>ID Animal</label><input type="text" data-name="id" required></div>
+                <div class="field"><label>Fecha Nac.</label><input type="date" data-name="fecha" required></div>
+                <div class="field"><label>Sexo</label><select data-name="sexo"><option>Macho</option><option>Hembra</option></select></div>
+                <div class="field"><label>Dueño Chip</label><input type="text" data-name="dueño"></div>
+                <div class="field"><label>Dieta</label><select data-name="dieta"><option>Natural</option><option>Encerrado</option></select></div>
+                <button class="btn-save">REGISTRAR NACIMIENTO</button>
+            </form>
+            <div class="table-wrapper"><table><thead><tr><th>Nº</th><th>ID</th><th>Fecha</th><th>Sexo</th><th>Dueño</th><th>Dieta</th><th>Acción</th></tr></thead><tbody id="tbodyNacBuf"></tbody></table></div>
+        </div>
+        <div id="nac-bov" class="species-content">
+            <form class="grid-form bov" onsubmit="handleForm(event, 'tbodyNacBov', 'simple')">
+                <div class="field"><label>ID Animal</label><input type="text" data-name="id" required></div>
+                <div class="field"><label>Fecha Nac.</label><input type="date" data-name="fecha" required></div>
+                <div class="field"><label>Sexo</label><select data-name="sexo"><option>Macho</option><option>Hembra</option></select></div>
+                <div class="field"><label>Dueño Chip</label><input type="text" data-name="dueño"></div>
+                <div class="field"><label>Dieta</label><select data-name="dieta"><option>Natural</option><option>Encerrado</option></select></div>
+                <button class="btn-save">REGISTRAR NACIMIENTO</button>
+            </form>
+            <div class="table-wrapper"><table><thead><tr><th>Nº</th><th>ID</th><th>Fecha</th><th>Sexo</th><th>Dueño</th><th>Dieta</th><th>Acción</th></tr></thead><tbody id="tbodyNacBov"></tbody></table></div>
+        </div>
+    </div>
+
+    <div id="estado" class="section-content">
+        <div class="species-nav">
+            <button class="sp-btn buf active" onclick="showSubTab('est-buf', this)">BÚFALOS</button>
+            <button class="sp-btn bov" onclick="showSubTab('est-bov', this)">BOVINOS</button>
+        </div>
+        <div id="est-buf" class="species-content active">
+            <form class="grid-form buf" onsubmit="handleForm(event, 'tbodyEstBuf', 'estado')">
+                <div class="field"><label>Fecha</label><input type="date" data-name="f" required></div>
+                <div class="field"><label>Ordeño</label><input type="number" class="sum-in" data-name="o" value="0"></div>
+                <div class="field"><label>Escotero</label><input type="number" class="sum-in" data-name="e" value="0"></div>
+                <div class="field"><label>Frente Parir</label><input type="number" class="sum-in" data-name="fp" value="0"></div>
+                <div class="field"><label>Total</label><input type="number" class="res-tot total-box" data-name="t" readonly value="0"></div>
+                <button class="btn-save">ACTUALIZAR INVENTARIO</button>
+            </form>
+            <div class="table-wrapper"><table><thead><tr><th>Nº</th><th>Fecha</th><th>Ordeño</th><th>Escotero</th><th>Frente</th><th>Total</th><th>Acción</th></tr></thead><tbody id="tbodyEstBuf"></tbody></table></div>
+        </div>
+        <div id="est-bov" class="species-content">
+            <form class="grid-form bov" onsubmit="handleForm(event, 'tbodyEstBov', 'estado')">
+                <div class="field"><label>Fecha</label><input type="date" data-name="f" required></div>
+                <div class="field"><label>Ordeño</label><input type="number" class="sum-in" data-name="o" value="0"></div>
+                <div class="field"><label>Escotero</label><input type="number" class="sum-in" data-name="e" value="0"></div>
+                <div class="field"><label>Frente Parir</label><input type="number" class="sum-in" data-name="fp" value="0"></div>
+                <div class="field"><label>Total</label><input type="number" class="res-tot total-box" data-name="t" readonly value="0"></div>
+                <button class="btn-save">ACTUALIZAR INVENTARIO</button>
+            </form>
+            <div class="table-wrapper"><table><thead><tr><th>Nº</th><th>Fecha</th><th>Ordeño</th><th>Escotero</th><th>Frente</th><th>Total</th><th>Acción</th></tr></thead><tbody id="tbodyEstBov"></tbody></table></div>
+        </div>
+    </div>
+
+    <div id="leche" class="section-content">
+        <div class="species-nav">
+            <button class="sp-btn buf active" onclick="showSubTab('lec-buf', this)">LECHE BÚFALA</button>
+            <button class="sp-btn bov" onclick="showSubTab('lec-bov', this)">LECHE BOVINA</button>
+        </div>
+        <div id="lec-buf" class="species-content active">
+            <form class="grid-form buf" onsubmit="handleForm(event, 'tbodyLecBuf', 'venta')">
+                <div class="field"><label>Fecha de Venta</label><input type="date" data-name="f" required></div>
+                <div class="field"><label>Litros</label><input type="number" data-name="l" required></div>
+                <div class="field"><label>Comprador</label><input type="text" data-name="c"></div>
+                <div class="finance-section">
+                    <div class="pay-card bank-card">
+                        <span class="card-title">🏦 BANCO</span>
+                        <div class="card-grid">
+                            <input type="text" class="f-b-banco" placeholder="Banco">
+                            <input type="text" class="f-b-ref" placeholder="Nº Referencia">
+                            <select class="f-b-tipo"><option>Transferencia</option><option>Pago Móvil</option></select>
+                            <select class="f-b-mon"><option>USD</option><option>COP</option><option>Bs</option></select>
+                            <input type="number" class="f-b-monto" placeholder="Monto">
+                        </div>
+                    </div>
+                    <div class="pay-card cash-card">
+                        <span class="card-title">💵 EFECTIVO</span>
+                        <div class="card-grid">
+                            <select class="f-e-mon"><option>USD</option><option>COP</option><option>Bs</option></select>
+                            <input type="number" class="f-e-monto" placeholder="Monto">
+                        </div>
+                    </div>
+                </div>
+                <button class="btn-save">GUARDAR VENTA LECHE</button>
+            </form>
+            <div class="table-wrapper"><table><thead><tr><th>Nº</th><th>Fecha Venta</th><th>Litros</th><th>Comprador</th><th>Finanzas</th><th>Acción</th></tr></thead><tbody id="tbodyLecBuf"></tbody></table></div>
+            <div id="res-lec-buf" class="resumen-financiero"></div>
+        </div>
+        <div id="lec-bov" class="species-content">
+            <form class="grid-form bov" onsubmit="handleForm(event, 'tbodyLecBov', 'venta')">
+                <div class="field"><label>Fecha de Venta</label><input type="date" data-name="f" required></div>
+                <div class="field"><label>Litros</label><input type="number" data-name="l" required></div>
+                <div class="field"><label>Comprador</label><input type="text" data-name="c"></div>
+                <div class="finance-section">
+                    <div class="pay-card bank-card">
+                        <span class="card-title">🏦 BANCO</span>
+                        <div class="card-grid">
+                            <input type="text" class="f-b-banco" placeholder="Banco">
+                            <input type="text" class="f-b-ref" placeholder="Nº Referencia">
+                            <select class="f-b-tipo"><option>Transferencia</option><option>Pago Móvil</option></select>
+                            <select class="f-b-mon"><option>USD</option><option>COP</option><option>Bs</option></select>
+                            <input type="number" class="f-b-monto" placeholder="Monto">
+                        </div>
+                    </div>
+                    <div class="pay-card cash-card">
+                        <span class="card-title">💵 EFECTIVO</span>
+                        <div class="card-grid">
+                            <select class="f-e-mon"><option>USD</option><option>COP</option><option>Bs</option></select>                            <input type="number" class="f-e-monto" placeholder="Monto">
+                        </div>
+                    </div>
+                </div>
+                <button class="btn-save">GUARDAR VENTA LECHE</button>
+            </form>
+            <div class="table-wrapper"><table><thead><tr><th>Nº</th><th>Fecha Venta</th><th>Litros</th><th>Comprador</th><th>Finanzas</th><th>Acción</th></tr></thead><tbody id="tbodyLecBov"></tbody></table></div>
+            <div id="res-lec-bov" class="resumen-financiero"></div>
+        </div>
+    </div>
+
+    <div id="animales" class="section-content">
+        <div class="species-nav">
+            <button class="sp-btn buf active" onclick="showSubTab('ani-buf', this)">VENTA BÚFALOS</button>
+            <button class="sp-btn bov" onclick="showSubTab('ani-bov', this)">VENTA BOVINOS</button>
+        </div>
+        <div id="ani-buf" class="species-content active">
+            <form class="grid-form buf" onsubmit="handleForm(event, 'tbodyAniBuf', 'venta')">
+                <div class="field"><label>Fecha de Venta</label><input type="date" data-name="f" required></div>
+                <div class="field"><label>ID Chip</label><input type="text" data-name="id" required></div>
+                <div class="field"><label>Cat.</label><select data-name="cat"><option>Búfalo</option><option>Búfala</option><option>Ternero</option></select></div>
+                <div class="field"><label>Comprador</label><input type="text" data-name="com"></div>
+                <div class="finance-section">
+                    <div class="pay-card bank-card">
+                        <span class="card-title">🏦 BANCO</span>
+                        <div class="card-grid">
+                            <input type="text" class="f-b-banco" placeholder="Banco">
+                            <input type="text" class="f-b-ref" placeholder="Nº Referencia">
+                            <select class="f-b-tipo"><option>Transferencia</option><option>Pago Móvil</option></select>
+                            <select class="f-b-mon"><option>USD</option><option>COP</option><option>Bs</option></select>
+                            <input type="number" class="f-b-monto" placeholder="Monto">
+                        </div>
+                    </div>
+                    <div class="pay-card cash-card">
+                        <span class="card-title">💵 EFECTIVO</span>
+                        <div class="card-grid">
+                            <select class="f-e-mon"><option>USD</option><option>COP</option><option>Bs</option></select>
+                            <input type="number" class="f-e-monto" placeholder="Monto">
+                        </div>
+                    </div>
+                </div>
+                <button class="btn-save">REGISTRAR VENTA ANIMAL</button>
+            </form>
+            <div class="table-wrapper"><table><thead><tr><th>Nº</th><th>Fecha Venta</th><th>Chip</th><th>Cat.</th><th>Comprador</th><th>Finanzas</th><th>Acción</th></tr></thead><tbody id="tbodyAniBuf"></tbody></table></div>
+            <div id="res-ani-buf" class="resumen-financiero"></div>
+        </div>
+        <div id="ani-bov" class="species-content">
+            <form class="grid-form bov" onsubmit="handleForm(event, 'tbodyAniBov', 'venta')">
+                <div class="field"><label>Fecha de Venta</label><input type="date" data-name="f" required></div>
+                <div class="field"><label>ID/Arete</label><input type="text" data-name="id" required></div>
+                <div class="field"><label>Cat.</label><select data-name="cat"><option>Novillo</option><option>Vaca</option><option>Toro</option><option>Maute</option></select></div>
+                <div class="field"><label>Comprador</label><input type="text" data-name="com"></div>
+                <div class="finance-section">
+                    <div class="pay-card bank-card">
+                        <span class="card-title">🏦 BANCO</span>
+                        <div class="card-grid">
+                            <input type="text" class="f-b-banco" placeholder="Banco">
+                            <input type="text" class="f-b-ref" placeholder="Nº Referencia">
+                            <select class="f-b-tipo"><option>Transferencia</option><option>Pago Móvil</option></select>
+                            <select class="f-b-mon"><option>USD</option><option>COP</option><option>Bs</option></select>
+                            <input type="number" class="f-b-monto" placeholder="Monto">
+                        </div>
+                    </div>
+                    <div class="pay-card cash-card">
+                        <span class="card-title">💵 EFECTIVO</span>
+                        <div class="card-grid">
+                            <select class="f-e-mon"><option>USD</option><option>COP</option><option>Bs</option></select>
+                            <input type="number" class="f-e-monto" placeholder="Monto">
+                        </div>
+                    </div>
+                </div>
+                <button class="btn-save">REGISTRAR VENTA ANIMAL</button>
+            </form>
+            <div class="table-wrapper"><table><thead><tr><th>Nº</th><th>Fecha Venta</th><th>ID</th><th>Cat.</th><th>Comprador</th><th>Finanzas</th><th>Acción</th></tr></thead><tbody id="tbodyAniBov"></tbody></table></div>
+            <div id="res-ani-bov" class="resumen-financiero"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('ganaderiaDB')) || {};
+
+    function saveDB() {
+        localStorage.setItem('ganaderiaDB', JSON.stringify(db));
+    }
+
+    function renderAll() {
+        const ids = ['tbodyNacBuf', 'tbodyNacBov', 'tbodyEstBuf', 'tbodyEstBov', 'tbodyLecBuf', 'tbodyLecBov', 'tbodyAniBuf', 'tbodyAniBov'];
+        
+        // Objeto para acumular totales por divisa
+        const totalesFinancieros = {
+            'tbodyLecBuf': {USD:0, COP:0, Bs:0},
+            'tbodyLecBov': {USD:0, COP:0, Bs:0},
+            'tbodyAniBuf': {USD:0, COP:0, Bs:0},
+            'tbodyAniBov': {USD:0, COP:0, Bs:0}
+        };
+
+        ids.forEach(id => {
+            const tbody = document.getElementById(id);
+            if (!tbody) return;
+            tbody.innerHTML = "";
+
+            if (db[id]) {
+                db[id].forEach((item, index) => {
+                    const fila = tbody.insertRow();
+                    fila.insertCell().innerText = index + 1;
+                    item.datos.forEach(d => fila.insertCell().innerText = d || '-');
+                    
+                    if (item.finanzas !== undefined) {
+                        const cFin = fila.insertCell();
+                        cFin.className = "pay-detail";
+                        cFin.innerHTML = item.htmlDetalle || "N/A";
+
+                        // Sumar al totalizador
+                        if(totalesFinancieros[id]) {
+                            totalesFinancieros[id].USD += item.finanzasVal.USD;
+                            totalesFinancieros[id].COP += item.finanzasVal.COP;
+                            totalesFinancieros[id].Bs += item.finanzasVal.Bs;
+                        }
+                    }
+                    fila.insertCell().innerHTML = `<button class="btn-del" onclick="eliminar('${id}', ${index})">X</button>`;
+                });
+            }
+            
+            // Actualizar el div de resumen si existe para esta tabla
+            actualizarCuadroResumen(id, totalesFinancieros[id]);
+        });
+    }
+
+    function actualizarCuadroResumen(id, totales) {
+        const mapResumen = {
+            'tbodyLecBuf': 'res-lec-buf',
+            'tbodyLecBov': 'res-lec-bov',
+            'tbodyAniBuf': 'res-ani-buf',
+            'tbodyAniBov': 'res-ani-bov'
+        };
+        const divId = mapResumen[id];
+        if(!divId) return;
+        const div = document.getElementById(divId);
+        if(!div) return;
+
+        div.innerHTML = `
+            <div class="resumen-item"><span>TOTAL USD</span><span class="resumen-val">$ ${totales.USD.toLocaleString()}</span></div>
+            <div class="resumen-item"><span>TOTAL COP</span><span class="resumen-val">$ ${totales.COP.toLocaleString()}</span></div>
+            <div class="resumen-item"><span>TOTAL Bs</span><span class="resumen-val">Bs ${totales.Bs.toLocaleString()}</span></div>
+        `;
+    }
+
+    function handleForm(e, tbodyId, tipo) {
+        e.preventDefault();
+        const form = e.target;
+        const inputs = form.querySelectorAll('[data-name]');
+        const datos = Array.from(inputs).map(i => i.value);
+        let registro = { datos };
+
+        if (tipo === 'venta') {
+            let html = "";
+            let vals = { USD: 0, COP: 0, Bs: 0 };
+
+            const nomBanco = form.querySelector('.f-b-banco').value;
+            const refBanco = form.querySelector('.f-b-ref').value;
+            const monBanco = Number(form.querySelector('.f-b-monto').value);
+            const divisaB = form.querySelector('.f-b-mon').value;
+                        
+            if(monBanco > 0) {
+                const tipoB = form.querySelector('.f-b-tipo').value;
+                html += `<div><span class="tag">🏦 ${nomBanco || 'Banco'}:</span> ${monBanco} ${divisaB} (${tipoB})</div>`;
+                if(refBanco) html += `<span class="ref-tag">Ref: ${refBanco}</span>`;
+                vals[divisaB] += monBanco;
+            }
+                        
+            const monEfe = Number(form.querySelector('.f-e-monto').value);
+            const divisaE = form.querySelector('.f-e-mon').value;
+            if(monEfe > 0) {
+                html += `<div><span class="tag">💵 Efectivo:</span> ${monEfe} ${divisaE}</div>`;
+                vals[divisaE] += monEfe;
+            }
+
+            registro.htmlDetalle = html || "Pendiente";
+            registro.finanzasVal = vals; // Guardamos los valores numéricos para sumar después
+            registro.finanzas = "venta_detectada"; // Flag para render
+        }
+
+        if (!db[tbodyId]) db[tbodyId] = [];
+        db[tbodyId].push(registro);
+        saveDB();
+        renderAll();
+        form.reset();
+        const tot = form.querySelector('.res-tot'); if(tot) tot.value = 0;
+    }
+
+    function eliminar(id, idx) {
+        if(confirm("¿Eliminar registro?")) {
+            db[id].splice(idx, 1);
+            saveDB();
+            renderAll();
+        }
+    }
+
+    function limpiarTodo() {
+        if(confirm("¿BORRAR TODA LA BASE DE DATOS?")) {
+            db = {};
+            saveDB();
+            location.reload();
+        }
+    }
+
+    function showMainTab(id) {
+        document.querySelectorAll('.section-content').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    function showSubTab(id, btn) {
+        const parent = btn.closest('.section-content');
+        parent.querySelectorAll('.species-content').forEach(c => c.classList.remove('active'));
+        parent.querySelectorAll('.sp-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    document.addEventListener('input', e => {
+        if(e.target.classList.contains('sum-in')) {
+            const form = e.target.closest('form');
+            const vals = form.querySelectorAll('.sum-in');
+            let t = 0; vals.forEach(v => t += Number(v.value) || 0);
+            form.querySelector('.res-tot').value = t;
+        }
+    });
+
+    renderAll();
+</script>
+</body>
+</html>
